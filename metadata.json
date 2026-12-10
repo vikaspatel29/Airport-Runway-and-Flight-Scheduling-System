@@ -1,0 +1,8 @@
+{
+  "name": "AeroSchedule ATC — Airport Runway & Flight Scheduling System",
+  "description": "Academic DSA simulator demonstrating Priority Queue, FIFO Queue, Multi-Key Comparator Sorting, and Greedy Runway Allocation with Spring Boot, PostgreSQL, and real-time scheduling controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

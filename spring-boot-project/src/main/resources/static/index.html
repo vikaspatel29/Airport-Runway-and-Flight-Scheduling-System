@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSchedule ATC — Airport Runway & Flight Scheduling System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="aviation-body">
+<div class="d-flex min-vh-100">
+    <!-- Dark Navy Sidebar -->
+    <aside class="sidebar d-flex flex-column p-3 text-white">
+        <div class="pb-3 mb-3 border-bottom border-secondary border-opacity-25">
+            <h5 class="mb-0 fw-bold">AeroSchedule ATC</h5>
+            <small class="text-secondary">Airport Operations Management</small>
+        </div>
+        <nav class="nav flex-column gap-1 flex-grow-1" id="sidebarNav">
+            <button class="nav-link text-start active" data-section="dashboard">Command Center</button>
+            <button class="nav-link text-start" data-section="flights">Flight Operations</button>
+            <button class="nav-link text-start" data-section="runways">Runway Control</button>
+            <button class="nav-link text-start" data-section="scheduling">Smart Scheduling</button>
+            <button class="nav-link text-start" data-section="timeline">Flight Timeline</button>
+            <button class="nav-link text-start" data-section="analytics">Analytics & Reports</button>
+            <button class="nav-link text-start" data-section="history">Scheduling History</button>
+            <button class="nav-link text-start" data-section="dsa">DSA Visualization Lab</button>
+        </nav>
+        <div class="pt-3 border-top border-secondary border-opacity-25">
+            <div class="small text-secondary mb-2" id="systemHealthBadge">System: Checking...</div>
+            <label class="form-label small text-secondary mb-1">Admin Profile</label>
+            <select id="roleSelector" class="form-select form-select-sm bg-dark text-white border-secondary">
+                <option value="ADMIN">Admin</option>
+                <option value="ATC">Air Traffic Controller</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-grow-1 bg-aviation-canvas p-4 overflow-auto">
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+            <div>
+                <h3 id="pageTitle" class="mb-0 fw-bold text-white">Command Center</h3>
+                <small class="text-secondary">Airport Runway & Flight Scheduling System (Academic DSA Simulator)</small>
+            </div>
+            <div class="d-flex gap-2">
+                <button id="btnScheduleTop" class="btn btn-primary fw-semibold">Schedule Next Flight</button>
+                <button id="btnRefreshAll" class="btn btn-outline-light">Refresh</button>
+            </div>
+        </header>
+
+        <div id="toastContainer" class="mb-3"></div>
+
+        <!-- 1. DASHBOARD -->
+        <section id="section-dashboard" class="app-section">
+            <div id="emergencyAlertBanner" class="d-none alert alert-danger d-flex justify-content-between align-items-center mb-4"></div>
+            <div class="row g-3 mb-4" id="kpiGrid"></div>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="card border shadow-none h-100">
+                        <div class="card-header bg-white fw-semibold">Flight Status Overview</div>
+                        <div class="card-body"><canvas id="flightStatusChart" height="200"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border shadow-none h-100">
+                        <div class="card-header bg-white fw-semibold">Runway Availability Overview</div>
+                        <div class="card-body"><canvas id="runwayChart" height="200"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card border shadow-none">
+                        <div class="card-header bg-white fw-semibold">Priority Queue Summary (Next Up)</div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0"><tbody id="dashPriorityTable"></tbody></table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border shadow-none">
+                        <div class="card-header bg-white fw-semibold">Recent Flight Activity</div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0"><tbody id="dashRecentTable"></tbody></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. FLIGHT MANAGEMENT -->
+        <section id="section-flights" class="app-section d-none">
+            <div class="card border shadow-none mb-4 admin-only">
+                <div class="card-header bg-white fw-semibold" id="flightFormTitle">Register Flight</div>
+                <div class="card-body">
+                    <form id="flightForm" class="row g-3">
+                        <input type="hidden" id="flightId">
+                        <div class="col-md-3">
+                            <label class="form-label">Flight Number</label>
+                            <input type="text" id="flightNumber" class="form-control" placeholder="AI-205" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Airline Name</label>
+                            <input type="text" id="airline" class="form-control" placeholder="Air India" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Source</label>
+                            <input type="text" id="source" class="form-control" placeholder="DEL" maxlength="10" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Destination</label>
+                            <input type="text" id="destination" class="form-control" placeholder="BOM" maxlength="10" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Type</label>
+                            <select id="flightType" class="form-select" required>
+                                <option value="ARRIVAL">ARRIVAL</option>
+                                <option value="DEPARTURE">DEPARTURE</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Priority</label>
+                            <select id="priority" class="form-select" required>
+                                <option value="NORMAL">NORMAL</option>
+                                <option value="HIGH">HIGH</option>
+                                <option value="EMERGENCY">EMERGENCY</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Scheduled Date & Time</label>
+                            <input type="datetime-local" id="scheduledTime" class="form-control" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Duration (min)</label>
+                            <input type="number" id="estimatedDuration" class="form-control" value="20" min="5" max="120" required>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end gap-2">
+                            <button type="submit" class="btn btn-primary w-100" id="flightSubmitBtn">Add Flight</button>
+                            <button type="button" class="btn btn-outline-secondary d-none" id="flightCancelEdit">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card border shadow-none">
+                <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <span class="fw-semibold">Registered Flights</span>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="flightSearch" class="form-control form-control-sm" placeholder="Search flight/airline...">
+                        <select id="flightFilterPriority" class="form-select form-select-sm">
+                            <option value="ALL">All Priorities</option>
+                            <option value="EMERGENCY">EMERGENCY</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="NORMAL">NORMAL</option>
+                        </select>
+                        <select id="flightFilterStatus" class="form-select form-select-sm">
+                            <option value="ALL">All Statuses</option>
+                            <option value="WAITING">WAITING</option>
+                            <option value="SCHEDULED">SCHEDULED</option>
+                            <option value="COMPLETED">COMPLETED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Flight</th><th>Airline</th><th>Route</th><th>Type</th><th>Priority</th><th>Scheduled Time</th><th>Status</th><th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="flightsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. RUNWAY MANAGEMENT -->
+        <section id="section-runways" class="app-section d-none">
+            <div class="card border shadow-none mb-4 admin-only">
+                <div class="card-header bg-white fw-semibold" id="runwayFormTitle">Add Runway</div>
+                <div class="card-body">
+                    <form id="runwayForm" class="row g-3">
+                        <input type="hidden" id="runwayId">
+                        <div class="col-md-4">
+                            <label class="form-label">Runway Name</label>
+                            <input type="text" id="runwayName" class="form-control" placeholder="RWY-09R" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Runway Type</label>
+                            <select id="runwayType" class="form-select" required>
+                                <option value="MIXED">MIXED</option>
+                                <option value="ARRIVAL">ARRIVAL</option>
+                                <option value="DEPARTURE">DEPARTURE</option>
+                                <option value="EMERGENCY">EMERGENCY</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select id="runwayStatus" class="form-select" required>
+                                <option value="AVAILABLE">AVAILABLE</option>
+                                <option value="OCCUPIED">OCCUPIED</option>
+                                <option value="MAINTENANCE">MAINTENANCE</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end gap-2">
+                            <button type="submit" class="btn btn-primary w-100" id="runwaySubmitBtn">Add Runway</button>
+                            <button type="button" class="btn btn-outline-secondary d-none" id="runwayCancelEdit">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="row g-3" id="runwaysGrid"></div>
+        </section>
+
+        <!-- 4. FLIGHT SCHEDULING + CONFLICT DETECTION -->
+        <section id="section-scheduling" class="app-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <p class="mb-0 text-muted">Greedy scheduler selects highest-priority eligible flight via Min-Heap and enforces 10-minute turnaround buffer.</p>
+                <button id="btnScheduleMain" class="btn btn-primary fw-semibold">Schedule Next Flight</button>
+            </div>
+            <div class="card border shadow-none mb-4">
+                <div class="card-header bg-white fw-semibold">Manual Runway Assignment & Conflict Detection</div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label">Waiting Flight</label>
+                            <select id="manualFlightSelect" class="form-select mono"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Target Runway</label>
+                            <select id="manualRunwaySelect" class="form-select mono"></select>
+                        </div>
+                        <div class="col-md-4 d-flex gap-2">
+                            <button type="button" id="btnCheckConflict" class="btn btn-outline-secondary">Check Conflict</button>
+                            <button type="button" id="btnManualAssign" class="btn btn-dark flex-grow-1">Assign to Runway</button>
+                        </div>
+                    </div>
+                    <div id="conflictResultBox" class="mt-3 d-none"></div>
+                </div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="card border shadow-none h-100">
+                        <div class="card-header bg-white fw-semibold">Emergency Priority Queue</div>
+                        <div class="card-body p-0"><table class="table mb-0"><tbody id="emergencyQueueBody"></tbody></table></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border shadow-none h-100">
+                        <div class="card-header bg-white fw-semibold">Normal Flight FIFO Queue</div>
+                        <div class="card-body p-0"><table class="table mb-0"><tbody id="normalQueueBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card border shadow-none">
+                        <div class="card-header bg-white fw-semibold">Available Runways</div>
+                        <div class="card-body p-0"><table class="table mb-0"><tbody id="availRunwaysBody"></tbody></table></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border shadow-none">
+                        <div class="card-header bg-white fw-semibold">Active Runway Assignments</div>
+                        <div class="card-body p-0"><table class="table mb-0"><tbody id="assignmentsBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. FLIGHT TIMELINE -->
+        <section id="section-timeline" class="app-section d-none">
+            <div class="card border shadow-none">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Flight Scheduling Timeline</span>
+                    <div class="d-flex gap-2">
+                        <select id="timelineFilterStatus" class="form-select form-select-sm">
+                            <option value="ALL">All Statuses</option>
+                            <option value="WAITING">WAITING</option>
+                            <option value="SCHEDULED">SCHEDULED</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="COMPLETED">COMPLETED</option>
+                        </select>
+                        <button type="button" id="btnRefreshTimeline" class="btn btn-sm btn-outline-secondary">Refresh</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr><th>Flight</th><th>Runway</th><th>Start Time</th><th>End Time</th><th>Status</th><th>Timeline Slot</th></tr>
+                        </thead>
+                        <tbody id="timelineTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. ANALYTICS -->
+        <section id="section-analytics" class="app-section d-none">
+            <div class="row g-3 mb-4" id="analyticsKpiGrid"></div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card border shadow-none">
+                        <div class="card-header bg-white fw-semibold">Priority Distribution (Chart.js)</div>
+                        <div class="card-body"><canvas id="analyticsPriorityChart" height="220"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border shadow-none">
+                        <div class="card-header bg-white fw-semibold">Runway Utilization Minutes (Chart.js)</div>
+                        <div class="card-body"><canvas id="analyticsRunwayChart" height="220"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. SCHEDULING HISTORY -->
+        <section id="section-history" class="app-section d-none">
+            <div class="card border shadow-none">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Scheduling Audit History</span>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="historySearch" class="form-control form-control-sm" placeholder="Search flight/runway/action...">
+                        <select id="historyFilterStatus" class="form-select form-select-sm">
+                            <option value="ALL">All Statuses</option>
+                            <option value="SCHEDULED">SCHEDULED</option>
+                            <option value="WAITING">WAITING</option>
+                            <option value="COMPLETED">COMPLETED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                        <tr><th>Flight</th><th>Runway</th><th>Assignment Time</th><th>Status</th><th>Action</th><th>Details</th></tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. DSA SOURCE EXPLANATION -->
+        <section id="section-dsa" class="app-section d-none">
+            <div id="dsaDocsContainer" class="row g-4"></div>
+        </section>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
