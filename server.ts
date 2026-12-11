@@ -4,18 +4,18 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   evaluateAssignment,
-  Flight,
-  FlightPriority,
+  type Flight,
+  type FlightPriority,
   FlightPriorityQueue,
   FlightQueue,
-  FlightSchedule,
-  FlightStatus,
-  FlightType,
+  type FlightSchedule,
+  type FlightStatus,
+  type FlightType,
   indexActiveSchedulesByRunway,
-  Runway,
-  RunwayStatus,
-  RunwayType,
-  SchedulingHistoryEntry,
+  type Runway,
+  type RunwayStatus,
+  type RunwayType,
+  type SchedulingHistoryEntry,
   scheduleNextEligibleFlight,
   sortFlights,
 } from './src/dsa/schedulerEngine.ts';
@@ -883,12 +883,12 @@ app.get('/api/java-blueprint', (_req, res) => {
 });
 
 async function startServer() {
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true as const },
       appType: 'spa',
     });
     app.use(vite.middlewares);
